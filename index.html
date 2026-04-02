@@ -1,0 +1,633 @@
+index.html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>人生罗盘 · 纯净雷达图导出</title>
+    <!-- 引入 html2canvas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f4f7fc 0%, #eef2f5 100%);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 2rem 1.5rem;
+            color: #1a2c3e;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(2px);
+            border-radius: 3rem;
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.2);
+            padding: 2rem 2rem 2.5rem;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .hero h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1F4E6E, #2A9D8F);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .hero p {
+            color: #4a627a;
+            max-width: 600px;
+            margin: 0.5rem auto 0;
+            font-size: 0.95rem;
+        }
+
+        .dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+
+        /* 罗盘区域 - 导出时只截取这个卡片里的 canvas */
+        .compass-card {
+            flex: 1.2;
+            min-width: 350px;
+            background: #ffffff;
+            border-radius: 2rem;
+            padding: 1.5rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .compass-card h2 {
+            font-size: 1.3rem;
+            color: #1e3a5f;
+            margin-bottom: 0.8rem;
+            font-weight: 600;
+        }
+
+        .canvas-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #ffffff;
+            border-radius: 28px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            max-width: 500px;
+            height: auto;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        /* 右侧控制面板 */
+        .controls-panel {
+            flex: 0.9;
+            min-width: 340px;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 2rem;
+            padding: 1.2rem 1.5rem;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .controls-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 1.2rem;
+            border-bottom: 2px solid #e2edf2;
+            padding-bottom: 0.75rem;
+            gap: 10px;
+        }
+
+        .controls-header h3 {
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: #1e3a5f;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .reset-btn, .reset-labels-btn, .export-img-btn {
+            background: #eef2f7;
+            border: none;
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #2c6e5c;
+        }
+
+        .export-img-btn {
+            background: #2a9d8f20;
+            color: #1f6e5f;
+            border: 1px solid #2a9d8f40;
+        }
+
+        .reset-btn:hover, .reset-labels-btn:hover, .export-img-btn:hover {
+            background: #dee4ec;
+            transform: scale(0.97);
+        }
+
+        .dimensions-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            max-height: 480px;
+            overflow-y: auto;
+            padding-right: 0.3rem;
+        }
+
+        .dimensions-grid::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .dim-item {
+            background: #ffffffcc;
+            border-radius: 1.5rem;
+            padding: 0.7rem 1rem;
+            border: 1px solid #edf2f7;
+        }
+
+        .dim-header {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .dim-num {
+            background: #2a9d8f20;
+            color: #2a9d8f;
+            font-weight: 800;
+            font-size: 0.7rem;
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 30px;
+            background: #e0f0ed;
+            flex-shrink: 0;
+        }
+
+        .editable-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #1f3b4c;
+            background: #f4f9fe;
+            padding: 0.2rem 0.5rem;
+            border-radius: 30px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .editable-name:hover {
+            background: #e9f0f5;
+        }
+
+        .edit-icon {
+            font-size: 0.7rem;
+            opacity: 0.7;
+        }
+
+        .dim-score-value {
+            font-weight: 800;
+            font-size: 0.85rem;
+            background: #f0f4f9;
+            padding: 0.15rem 0.6rem;
+            border-radius: 20px;
+            color: #1e6b5e;
+        }
+
+        .dim-original {
+            font-size: 0.65rem;
+            color: #8aa0b5;
+            margin-top: 5px;
+            padding-left: 4px;
+            border-left: 2px solid #cde0e8;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin-top: 6px;
+            -webkit-appearance: none;
+            background: #e2e8f0;
+            height: 4px;
+            border-radius: 5px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #2a9d8f;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+
+        .footer-tip {
+            margin-top: 1.5rem;
+            font-size: 0.7rem;
+            text-align: center;
+            color: #7b8e9e;
+            border-top: 1px solid #e2edf2;
+            padding-top: 1rem;
+        }
+
+        @media (max-width: 800px) {
+            body { padding: 1rem; }
+            .container { padding: 1.2rem; }
+            .dimensions-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="hero">
+        <h1>🧭 人生罗盘 · 生命之轮</h1>
+        <p>Ali Abdaal 启发 · 可编辑维度标签 | 一键导出纯净雷达图</p>
+    </div>
+
+    <div class="dashboard">
+        <!-- 左侧罗盘区域：导出的目标，只包含标题+canvas，没有额外分数 -->
+        <div class="compass-card" id="radarExportArea">
+            <h2>⚖️ 人生罗盘</h2>
+            <div class="canvas-wrapper">
+                <canvas id="lifeWheelCanvas" width="500" height="500" style="width:100%; max-width:500px; aspect-ratio:1/1">
+                    您的浏览器不支持Canvas绘图
+                </canvas>
+            </div>
+        </div>
+
+        <!-- 右侧控制区 -->
+        <div class="controls-panel">
+            <div class="controls-header">
+                <h3>🎚️ 维度 & 评分</h3>
+                <div class="btn-group">
+                    <button class="reset-labels-btn" id="resetLabelsBtn">🏷️ 重置标签</button>
+                    <button class="reset-btn" id="resetBtn">⟳ 重置分数</button>
+                    <button class="export-img-btn" id="exportImgBtn">📸 导出罗盘图片</button>
+                </div>
+            </div>
+            <div class="dimensions-grid" id="dimensionsGrid"></div>
+            <div class="footer-tip">
+                💡 每个维度 0 → 10 分 | 点击维度名可修改罗盘标签<br>
+                📸 点击「导出罗盘图片」保存纯净的雷达图（仅罗盘+标签）
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========================
+    // 维度配置
+    // ========================
+    const DIMENSIONS_META = [
+        { fullName: "💪 生理健康", defaultShort: "身体body" },
+        { fullName: "💼 心理健康、情绪、思维", defaultShort: "心智mind" },
+        { fullName: "💰 精神平静、满足感", defaultShort: "灵魂soul" },
+        { fullName: "👨‍👩‍👧‍👦 财务状况、经济安全感", defaultShort: "金钱money" },
+        { fullName: "❤️ 认知、技能、综合能力", defaultShort: "成长growth" },
+        { fullName: "📚 目标感、使命感", defaultShort: "使命mission" },
+        { fullName: "🎮 核心家庭", defaultShort: "家庭family" },
+        { fullName: "🏡 亲密关系", defaultShort: "爱情romance" },
+        { fullName: "🧘 社交圈子、人脉网络", defaultShort: "友谊friendship" },
+        { fullName: "🌍 愉悦感、享受当下", defaultShort: "快乐joy" }
+    ];
+
+    let compassLabels = DIMENSIONS_META.map(item => item.defaultShort);
+    let scores = new Array(10).fill(5);
+
+    const canvas = document.getElementById('lifeWheelCanvas');
+    let ctx = canvas.getContext('2d');
+    let centerX = 250, centerY = 250;
+    let radius = 200;
+    let angleStep = (Math.PI * 2) / 10;
+    let startAngle = -Math.PI / 2;
+
+    const dimensionsGrid = document.getElementById('dimensionsGrid');
+    const resetBtn = document.getElementById('resetBtn');
+    const resetLabelsBtn = document.getElementById('resetLabelsBtn');
+    const exportImgBtn = document.getElementById('exportImgBtn');
+
+    // ========================
+    // 滑块面板
+    // ========================
+    function buildSliderPanel() {
+        dimensionsGrid.innerHTML = '';
+        for (let idx = 0; idx < 10; idx++) {
+            const meta = DIMENSIONS_META[idx];
+            const currentLabel = compassLabels[idx];
+            
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'dim-item';
+            
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'dim-header';
+            
+            const numSpan = document.createElement('span');
+            numSpan.className = 'dim-num';
+            numSpan.innerText = idx + 1;
+            
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'editable-name';
+            nameSpan.setAttribute('data-idx', idx);
+            nameSpan.innerHTML = `${currentLabel} <span class="edit-icon">✏️</span>`;
+            
+            nameSpan.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const index = parseInt(nameSpan.getAttribute('data-idx'), 10);
+                editDimensionLabel(index);
+            });
+            
+            const valueSpan = document.createElement('span');
+            valueSpan.className = 'dim-score-value';
+            valueSpan.id = `scoreVal_${idx}`;
+            valueSpan.innerText = scores[idx];
+            
+            headerDiv.appendChild(numSpan);
+            headerDiv.appendChild(nameSpan);
+            headerDiv.appendChild(valueSpan);
+            
+            const slider = document.createElement('input');
+            slider.type = 'range';
+            slider.min = 0;
+            slider.max = 10;
+            slider.step = 1;
+            slider.value = scores[idx];
+            slider.setAttribute('data-idx', idx);
+            
+            slider.addEventListener('input', (e) => {
+                const newVal = parseInt(e.target.value, 10);
+                const index = parseInt(e.target.getAttribute('data-idx'), 10);
+                scores[index] = newVal;
+                updateSingleScoreDisplay(index, newVal);
+                drawRadarWheel();
+            });
+            
+            const originalHint = document.createElement('div');
+            originalHint.className = 'dim-original';
+            originalHint.innerText = `📌 ${meta.fullName}`;
+            
+            itemDiv.appendChild(headerDiv);
+            itemDiv.appendChild(slider);
+            itemDiv.appendChild(originalHint);
+            dimensionsGrid.appendChild(itemDiv);
+        }
+    }
+
+    function editDimensionLabel(index) {
+        const oldLabel = compassLabels[index];
+        let newLabel = prompt(`编辑维度 ${index+1} 的名称:`, oldLabel);
+        if (newLabel !== null && newLabel.trim() !== "") {
+            let trimmed = newLabel.trim();
+            if (trimmed.length > 8) trimmed = trimmed.slice(0, 8);
+            if (trimmed.length === 0) trimmed = "?";
+            compassLabels[index] = trimmed;
+            refreshAllDimNames();
+            drawRadarWheel();
+        }
+    }
+
+    function refreshAllDimNames() {
+        const allEditableSpans = document.querySelectorAll('.editable-name');
+        for (let i = 0; i < allEditableSpans.length && i < compassLabels.length; i++) {
+            const span = allEditableSpans[i];
+            if (span && span.getAttribute('data-idx') == i) {
+                span.innerHTML = `${compassLabels[i]} <span class="edit-icon">✏️</span>`;
+            }
+        }
+    }
+
+    function resetAllLabels() {
+        compassLabels = DIMENSIONS_META.map(item => item.defaultShort);
+        refreshAllDimNames();
+        drawRadarWheel();
+    }
+
+    function updateSingleScoreDisplay(idx, val) {
+        const span = document.getElementById(`scoreVal_${idx}`);
+        if (span) span.innerText = val;
+    }
+
+    function updateAllSliders() {
+        for (let i = 0; i < 10; i++) {
+            const slider = document.querySelector(`input[data-idx='${i}']`);
+            if (slider) {
+                slider.value = scores[i];
+                const span = document.getElementById(`scoreVal_${i}`);
+                if (span) span.innerText = scores[i];
+            }
+        }
+    }
+
+    function resetAllScores() {
+        scores = new Array(10).fill(5);
+        updateAllSliders();
+        drawRadarWheel();
+    }
+
+    // ========================
+    // 雷达图绘制（包含10个维度标签，纯净无平均分）
+    // ========================
+    function drawRadarWheel() {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, 500, 500);
+        
+        // 背景同心圆 (2,4,6,8,10分参考线)
+        const levels = [0.2, 0.4, 0.6, 0.8, 1.0];
+        const levelScores = [2, 4, 6, 8, 10];
+        for (let i = 0; i < levels.length; i++) {
+            const r = radius * levels[i];
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, r, 0, Math.PI * 2);
+            ctx.strokeStyle = "#cbdbe6";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.font = "10px 'Inter'";
+            ctx.fillStyle = "#8ba0bc";
+            ctx.fillText(levelScores[i].toString(), centerX + r - 8, centerY - 4);
+        }
+        
+        // 轴线
+        for (let i = 0; i < 10; i++) {
+            const angle = startAngle + i * angleStep;
+            const xEnd = centerX + radius * Math.cos(angle);
+            const yEnd = centerY + radius * Math.sin(angle);
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(xEnd, yEnd);
+            ctx.strokeStyle = "#cbdbe6";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+        }
+        
+        // 数据多边形
+        const points = [];
+        for (let i = 0; i < 10; i++) {
+            const ratio = Math.min(1, Math.max(0, scores[i] / 10));
+            const r = radius * ratio;
+            const angle = startAngle + i * angleStep;
+            const x = centerX + r * Math.cos(angle);
+            const y = centerY + r * Math.sin(angle);
+            points.push({ x, y });
+        }
+        
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(42, 157, 143, 0.28)";
+        ctx.fill();
+        ctx.strokeStyle = "#2A9D8F";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        
+        // 数据点圆点
+        for (let i = 0; i < points.length; i++) {
+            ctx.beginPath();
+            ctx.arc(points[i].x, points[i].y, 5, 0, Math.PI*2);
+            ctx.fillStyle = "#2A9D8F";
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(points[i].x, points[i].y, 2, 0, Math.PI*2);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fill();
+        }
+        
+        // 轴末端维度标签（可编辑）
+        for (let i = 0; i < 10; i++) {
+            const angle = startAngle + i * angleStep;
+            const labelRadius = radius + 20;
+            let xText = centerX + labelRadius * Math.cos(angle);
+            let yText = centerY + labelRadius * Math.sin(angle);
+            let label = compassLabels[i] || `#${i+1}`;
+            
+            ctx.font = "500 12px 'Inter', system-ui";
+            let fontSize = 12;
+            let textWidth = ctx.measureText(label).width;
+            if (textWidth > 34) {
+                fontSize = 10;
+                ctx.font = `500 ${fontSize}px 'Inter', system-ui`;
+            }
+            if (ctx.measureText(label).width > 44) {
+                fontSize = 9;
+                ctx.font = `500 ${fontSize}px 'Inter', system-ui`;
+            }
+            
+            // 白色背景圆
+            ctx.beginPath();
+            ctx.arc(xText, yText, 13, 0, 2 * Math.PI);
+            ctx.fillStyle = "#FFFFFFdd";
+            ctx.fill();
+            ctx.fillStyle = "#1F5E55";
+            ctx.font = `500 ${fontSize}px 'Inter', system-ui`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(label, xText, yText);
+        }
+        
+        // 中心罗盘标识
+        ctx.font = "bold 14px 'Inter'";
+        ctx.fillStyle = "#2c6e5c";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("⚖️", centerX, centerY);
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, 8, 0, 2*Math.PI);
+        ctx.fillStyle = "#d9e8e3";
+        ctx.fill();
+        
+        ctx.textAlign = "left";
+    }
+
+    // ========================
+    // 导出图片：只截取罗盘区域（包含标题+canvas）
+    // ========================
+    async function exportRadarImage() {
+        const exportArea = document.getElementById('radarExportArea');
+        const originalBtnText = exportImgBtn.innerText;
+        exportImgBtn.innerText = '⏳ 生成中...';
+        exportImgBtn.disabled = true;
+        
+        try {
+            // 临时移除可能影响导出的阴影或变换
+            const canvas = await html2canvas(exportArea, {
+                scale: 2.5,
+                backgroundColor: '#ffffff',
+                logging: false,
+                useCORS: false,
+                allowTaint: false
+            });
+            
+            const link = document.createElement('a');
+            const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+            link.download = `Life_Compass_${timestamp}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        } catch (error) {
+            console.error('导出失败:', error);
+            alert('导出图片失败，请重试');
+        } finally {
+            exportImgBtn.innerText = originalBtnText;
+            exportImgBtn.disabled = false;
+        }
+    }
+
+    // ========================
+    // 初始化
+    // ========================
+    function init() {
+        if (!canvas.getContext) return;
+        ctx = canvas.getContext('2d');
+        centerX = 250;
+        centerY = 250;
+        radius = 200;
+        
+        buildSliderPanel();
+        drawRadarWheel();
+        
+        resetBtn.addEventListener('click', resetAllScores);
+        resetLabelsBtn.addEventListener('click', resetAllLabels);
+        exportImgBtn.addEventListener('click', exportRadarImage);
+        window.addEventListener('resize', () => drawRadarWheel());
+    }
+    
+    window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

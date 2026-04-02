@@ -4,7 +4,7 @@ index.html
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>人生罗盘 · 纯净雷达图导出</title>
+    <title>幸福状态体检</title>
     <!-- 引入 html2canvas -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
@@ -278,14 +278,14 @@ index.html
 
 <div class="container">
     <div class="hero">
-        <h1>🧭 人生罗盘 · 生命之轮</h1>
+        <h1>🧭 此刻人生状态</h1>
         <p>Ali Abdaal 启发 · 可编辑维度标签 | 一键导出纯净雷达图</p>
     </div>
 
     <div class="dashboard">
         <!-- 左侧罗盘区域：导出的目标，只包含标题+canvas，没有额外分数 -->
         <div class="compass-card" id="radarExportArea">
-            <h2>⚖️ 人生罗盘</h2>
+            <h2>⚖️ 幸福指南针</h2>
             <div class="canvas-wrapper">
                 <canvas id="lifeWheelCanvas" width="500" height="500" style="width:100%; max-width:500px; aspect-ratio:1/1">
                     您的浏览器不支持Canvas绘图
@@ -300,13 +300,13 @@ index.html
                 <div class="btn-group">
                     <button class="reset-labels-btn" id="resetLabelsBtn">🏷️ 重置标签</button>
                     <button class="reset-btn" id="resetBtn">⟳ 重置分数</button>
-                    <button class="export-img-btn" id="exportImgBtn">📸 导出罗盘图片</button>
+                    <button class="export-img-btn" id="exportImgBtn">📸 导出幸福图片</button>
                 </div>
             </div>
             <div class="dimensions-grid" id="dimensionsGrid"></div>
             <div class="footer-tip">
                 💡 每个维度 0 → 10 分 | 点击维度名可修改罗盘标签<br>
-                📸 点击「导出罗盘图片」保存纯净的雷达图（仅罗盘+标签）
+                📸 点击「导出图片」保存纯净的雷达图（仅罗盘+标签）
             </div>
         </div>
     </div>
